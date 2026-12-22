@@ -6,6 +6,12 @@ By default, it only reopens sidebars that it collapsed itself; this can be chang
 You can change the minimum width for both the left and right sidebar.  
 You can also choose independently whether the plugin manages each sidebar.
 
+Optionally, use a custom left sidebar width below a separate window-width threshold.
+For example, keep the normal sidebar above 2000 px, use a 400 px sidebar below 2000 px,
+and hide it below 1400 px. This can help with two-pane navigators such as Notebook Navigator.
+The original sidebar width is restored when the window widens, the option is disabled,
+or the plugin is unloaded. This option is off by default and does not reopen collapsed sidebars.
+
 ## Related plugins
 
 - [Sidebar Toggler](https://github.com/chrisgrieser/obsidian-sidebar-toggler)

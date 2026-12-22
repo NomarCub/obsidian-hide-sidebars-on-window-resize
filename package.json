@@ -10,6 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "test": "npm run build && node --test tests/*.test.cjs",
     "dev": "node esbuild.config.mts",
     "build": "node esbuild.config.mts production",
     "check": "npm run type-check && npm run lint && npm run format",

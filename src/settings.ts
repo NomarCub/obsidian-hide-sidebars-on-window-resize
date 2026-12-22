@@ -9,6 +9,10 @@ export interface HideSidebarsOnWindowResizeSettings {
     rightMinWidth: number;
     showSidebarsBack: boolean;
     reopenManuallyCollapsedSidebars: boolean;
+    resizeLeftSidebar: boolean;
+    leftResizeBelow: number;
+    narrowLeftSidebarWidth: number;
+    leftWidthBeforeOverride: number | null;
 }
 
 export const DEFAULT_SETTINGS: HideSidebarsOnWindowResizeSettings = {
@@ -18,6 +22,10 @@ export const DEFAULT_SETTINGS: HideSidebarsOnWindowResizeSettings = {
     rightMinWidth: 1_100,
     showSidebarsBack: true,
     reopenManuallyCollapsedSidebars: false,
+    resizeLeftSidebar: false,
+    leftResizeBelow: 2_000,
+    narrowLeftSidebarWidth: 400,
+    leftWidthBeforeOverride: null,
 };
 
 export class SettingsTab extends PluginSettingTab {
@@ -28,8 +36,54 @@ export class SettingsTab extends PluginSettingTab {
         this.plugin = plugin;
     }
 
+    override async setControlValue(key: string, value: unknown): Promise<void> {
+        await super.setControlValue(key, value);
+        this.plugin.refreshSidebars();
+    }
+
     override getSettingDefinitions(): SettingDefinitionItem<keyof HideSidebarsOnWindowResizeSettings>[] {
         return [
+            {
+                type: "group",
+                heading: "Left sidebar width",
+                items: [
+                    {
+                        name: "Use a custom left sidebar width in narrow windows",
+                        desc: "Restore the previous sidebar width when the window widens. This does not reopen a collapsed sidebar.",
+                        control: {
+                            type: "toggle",
+                            key: "resizeLeftSidebar",
+                            defaultValue: DEFAULT_SETTINGS.resizeLeftSidebar,
+                        },
+                    },
+                    {
+                        name: "Use custom width below window width",
+                        desc: "Window width in pixels. Set this above the sidebar-hiding threshold for an intermediate, narrower sidebar.",
+                        control: {
+                            type: "number",
+                            key: "leftResizeBelow",
+                            defaultValue: DEFAULT_SETTINGS.leftResizeBelow,
+                            validate: (value) =>
+                                Number.isFinite(value) && value > 0
+                                    ? undefined
+                                    : "Enter a positive width in pixels",
+                        },
+                    },
+                    {
+                        name: "Left sidebar width in narrow windows",
+                        desc: "Sidebar width in pixels. Useful for two-pane navigators such as Notebook Navigator.",
+                        control: {
+                            type: "number",
+                            key: "narrowLeftSidebarWidth",
+                            defaultValue: DEFAULT_SETTINGS.narrowLeftSidebarWidth,
+                            validate: (value) =>
+                                Number.isFinite(value) && value > 0
+                                    ? undefined
+                                    : "Enter a positive width in pixels",
+                        },
+                    },
+                ],
+            },
             {
                 name: "Automatically manage the left sidebar",
                 desc: "Disable to leave the left sidebar unchanged when the window is resized",
