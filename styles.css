@@ -1,0 +1,4 @@
+.hide-sidebars-resize-hidden-editor {
+    /* biome-ignore lint/complexity/noImportantStyles: Hiding must override workspace and theme display rules. */
+    display: none !important;
+}

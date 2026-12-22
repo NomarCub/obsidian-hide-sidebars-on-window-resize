@@ -6,6 +6,12 @@ By default, it only reopens sidebars that it collapsed itself; this can be chang
 You can change the minimum width for both the left and right sidebar.  
 You can also choose independently whether the plugin manages each sidebar.
 
+An optional, separate setting hides the right-hand split in the main note area below
+a configurable window width. The left main note pane remains visible, while tabs in
+the right-hand editor split stay open. Widening the window, disabling the setting,
+or unloading the plugin restores the split. Stacked editor panes and popout windows
+are left alone. This feature is off by default and does not affect Notebook Navigator's panes.
+
 ## Related plugins
 
 - [Sidebar Toggler](https://github.com/chrisgrieser/obsidian-sidebar-toggler)

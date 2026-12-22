@@ -1,6 +1,7 @@
 import { Plugin } from "obsidian";
 import type {} from "obsidian-typings";
 
+import { ResponsiveEditorPanes } from "./editor-panes.ts";
 import { DEFAULT_SETTINGS, type HideSidebarsOnWindowResizeSettings, SettingsTab } from "./settings.ts";
 
 type ZenModePlugin = Plugin & {
@@ -13,22 +14,54 @@ export default class HideSidebarsOnWindowResizePlugin extends Plugin {
     previousWidth!: number;
     leftClosedByPlugin = false;
     rightClosedByPlugin = false;
+    private editorPanes!: ResponsiveEditorPanes;
+    private frame: number | null = null;
+    private unloading = false;
+    private refreshing = false;
 
     override async onload(): Promise<void> {
         await this.loadSettings();
+        this.editorPanes = new ResponsiveEditorPanes(this.app.workspace);
         this.addSettingTab(new SettingsTab(this.app, this));
 
         this.app.workspace.onLayoutReady(() => {
+            if (this.unloading) return;
             this.previousWidth = window.innerWidth;
             this.refreshSidebars();
 
-            this.app.workspace.on("resize", () => {
-                this.refreshSidebars();
-            });
+            const refresh = (): void => {
+                this.scheduleRefresh();
+            };
+            this.registerEvent(this.app.workspace.on("resize", refresh));
+            this.registerEvent(this.app.workspace.on("layout-change", refresh));
+            this.registerEvent(this.app.workspace.on("active-leaf-change", refresh));
+        });
+        this.register(() => {
+            this.unloading = true;
+            if (this.frame !== null) window.cancelAnimationFrame(this.frame);
+            if (this.editorPanes.restore()) this.app.workspace.requestResize();
+        });
+    }
+
+    private scheduleRefresh(): void {
+        if (this.unloading || this.frame !== null) return;
+        this.frame = window.requestAnimationFrame(() => {
+            this.frame = null;
+            this.refreshSidebars();
         });
     }
 
     refreshSidebars(): void {
+        if (this.unloading || this.refreshing) return;
+        this.refreshing = true;
+        try {
+            this.refreshLayout();
+        } finally {
+            this.refreshing = false;
+        }
+    }
+
+    private refreshLayout(): void {
         const width = window.innerWidth;
 
         // Left Sidebar
@@ -84,6 +117,14 @@ export default class HideSidebarsOnWindowResizePlugin extends Plugin {
         }
 
         this.previousWidth = width;
+        if (
+            this.editorPanes.refresh(
+                width,
+                this.settings.hideRightEditorPanes,
+                this.settings.rightEditorHideBelow,
+            )
+        )
+            this.app.workspace.requestResize();
     }
 
     /** indicates that the app is in a mode where sidebars should not be auto-expanded */
@@ -94,5 +135,7 @@ export default class HideSidebarsOnWindowResizePlugin extends Plugin {
 
     async loadSettings(): Promise<void> {
         this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+        if (!Number.isFinite(this.settings.rightEditorHideBelow) || this.settings.rightEditorHideBelow <= 0)
+            this.settings.rightEditorHideBelow = DEFAULT_SETTINGS.rightEditorHideBelow;
     }
 }
