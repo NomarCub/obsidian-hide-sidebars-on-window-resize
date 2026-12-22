@@ -9,6 +9,8 @@ export interface HideSidebarsOnWindowResizeSettings {
     rightMinWidth: number;
     showSidebarsBack: boolean;
     reopenManuallyCollapsedSidebars: boolean;
+    hideRightEditorPanes: boolean;
+    rightEditorHideBelow: number;
 }
 
 export const DEFAULT_SETTINGS: HideSidebarsOnWindowResizeSettings = {
@@ -18,6 +20,8 @@ export const DEFAULT_SETTINGS: HideSidebarsOnWindowResizeSettings = {
     rightMinWidth: 1_100,
     showSidebarsBack: true,
     reopenManuallyCollapsedSidebars: false,
+    hideRightEditorPanes: false,
+    rightEditorHideBelow: 1_700,
 };
 
 export class SettingsTab extends PluginSettingTab {
@@ -28,8 +32,41 @@ export class SettingsTab extends PluginSettingTab {
         this.plugin = plugin;
     }
 
+    override async setControlValue(key: string, value: unknown): Promise<void> {
+        await super.setControlValue(key, value);
+        this.plugin.refreshSidebars();
+    }
+
     override getSettingDefinitions(): SettingDefinitionItem<keyof HideSidebarsOnWindowResizeSettings>[] {
         return [
+            {
+                type: "group",
+                heading: "Main editor splits",
+                items: [
+                    {
+                        name: "Hide right-hand editor splits in narrow windows",
+                        desc: "Keep the left main note pane visible. Tabs in the right-hand split stay open and return when the window widens.",
+                        control: {
+                            type: "toggle",
+                            key: "hideRightEditorPanes",
+                            defaultValue: DEFAULT_SETTINGS.hideRightEditorPanes,
+                        },
+                    },
+                    {
+                        name: "Hide right-hand editor splits below window width",
+                        desc: "Window width in pixels. This affects the main note area, separately from the right sidebar.",
+                        control: {
+                            type: "number",
+                            key: "rightEditorHideBelow",
+                            defaultValue: DEFAULT_SETTINGS.rightEditorHideBelow,
+                            validate: (value) =>
+                                Number.isFinite(value) && value > 0
+                                    ? undefined
+                                    : "Enter a positive width in pixels",
+                        },
+                    },
+                ],
+            },
             {
                 name: "Automatically manage the left sidebar",
                 desc: "Disable to leave the left sidebar unchanged when the window is resized",
